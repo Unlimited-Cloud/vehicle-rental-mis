@@ -350,6 +350,8 @@ Route::prefix('dashboard')->name('admin.')->group(function () {
             Route::prefix('events')->group(function () {
                 Route::get('/recent', 'getRecentEvents')->name('events.recent');
             });
+
+            Route::get('vehicle/{imei}/route', 'getVehicleRoute');
         });
 
         Route::post(
