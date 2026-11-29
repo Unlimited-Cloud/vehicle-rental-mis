@@ -33,14 +33,6 @@
                             <div class="dashboard-container d-flex" style="height: 100%; width: 100%;">
                                 {{-- Sidebar --}}
                                 <div class="sidebar" id="fleetSidebar" style="width: 320px; background: #fff; border-right: 1px solid rgba(0,0,0,0.125); display: flex; flex-direction: column; transition: all 0.3s ease; box-shadow: 2px 0 10px rgba(0,0,0,0.05);">
-                                    {{-- <div class="sidebar-header p-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                                        <h2 class="h6 mb-1 text-white">
-                                            <i class="fas fa-truck me-2"></i>Fleet Management
-                                        </h2>
-                                        <p class="small text-white-50 mb-0">
-                                            <i class="far fa-clock me-1"></i>Last: <span id="lastUpdate">{{ $lastUpdate }}</span>
-                                        </p>
-                                    </div> --}}
 
                                     <div class="sidebar-tabs d-flex border-bottom">
                                         <button class="tab-btn flex-fill py-2 px-1 border-0 bg-transparent active" onclick="switchTab('fleet')" id="tab-fleet">
@@ -100,9 +92,6 @@
                                                         <div class="vehicle-speed badge rounded-pill {{ $vehicle['speed'] > 0 ? 'bg-success' : 'bg-warning text-dark' }} px-2 py-1">
                                                             <i class="fas fa-tachometer-alt me-1"></i>{{ $vehicle['speed'] }} km/h
                                                         </div>
-                                                        {{-- <small class="text-muted">
-                                                            <i class="fas fa-map-pin me-1"></i>{{ substr($vehicle['imei'], -4) }}
-                                                        </small> --}}
                                                     </div>
                                                 </div>
                                                 @empty
@@ -144,14 +133,37 @@
 
                                         {{-- Archive Tab Content --}}
                                         <div id="archive-content" class="tab-pane" style="height: 100%; overflow-y: auto; display: none;">
-                                            <div class="archive-header p-2 bg-white border-bottom">
-                                                <h6 class="mb-0 small fw-bold">
-                                                    <i class="fas fa-archive text-primary me-2"></i>Archived Vehicles
-                                                </h6>
+                                            <div class="p-2 bg-white border-bottom">
+                                                <label class="small fw-bold mb-1">Object</label>
+                                                <select id="archiveVehicle" class="form-control form-control-sm mb-2"></select>
+
+                                                <label class="small fw-bold mb-1">Period</label>
+                                                <select id="archiveRange" class="form-control form-control-sm mb-2" onchange="toggleCustomRange()">
+                                                    <option value="today">Today</option>
+                                                    <option value="yesterday">Yesterday</option>
+                                                    <option value="2days">Last 2 days</option>
+                                                    <option value="7days">Last 7 days</option>
+                                                    <option value="custom">Custom</option>
+                                                </select>
+
+                                                <div id="archiveCustom" style="display:none;">
+                                                    <input type="datetime-local" id="archiveFrom" class="form-control form-control-sm mb-1">
+                                                    <input type="datetime-local" id="archiveTo" class="form-control form-control-sm mb-2">
+                                                </div>
+
+                                                <div class="d-flex" style="gap:6px;">
+                                                    <button class="btn btn-primary btn-sm flex-fill" onclick="loadHistory()">
+                                                        <i class="fas fa-route me-1"></i> Show
+                                                    </button>
+                                                    <button class="btn btn-outline-secondary btn-sm" onclick="clearHistory()">Clear</button>
+                                                </div>
                                             </div>
-                                            <div class="empty-state text-center p-4 text-muted">
-                                                <i class="fas fa-box-open fa-2x mb-2"></i>
-                                                <p class="small mb-0">No archived vehicles</p>
+
+                                            <div id="archiveResults" class="p-2">
+                                                <div class="empty-state text-center p-4 text-muted">
+                                                    <i class="fas fa-box-open fa-2x mb-2"></i>
+                                                    <p class="small mb-0">Select a vehicle and period</p>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -336,6 +348,9 @@
                     <button onclick="showVehicleDetails('${vehicle.imei}')" class="btn btn-primary btn-sm">
                         <i class="fas fa-info-circle me-1"></i>View Details
                     </button>
+                    <button onclick="openHistory('${vehicle.imei}')" class="btn btn-success btn-sm mt-1">
+                        <i class="fas fa-route me-1"></i>History
+                    </button>
                 </div>
             </div>
         `);
@@ -395,19 +410,19 @@
     }
 
     function closeVehicleModal() {
-    const modal = document.getElementById('vehicleModal');
-    if (modal) {
-        modal.classList.remove('show');
-        modal.style.display = 'none';
-        document.body.classList.remove('modal-open');
-        
-        // Remove backdrop if exists
-        const backdrop = document.querySelector('.modal-backdrop');
-        if (backdrop) {
-            backdrop.remove();
+        const modal = document.getElementById('vehicleModal');
+        if (modal) {
+            modal.classList.remove('show');
+            modal.style.display = 'none';
+            document.body.classList.remove('modal-open');
+
+            // Remove backdrop if exists
+            const backdrop = document.querySelector('.modal-backdrop');
+            if (backdrop) {
+                backdrop.remove();
+            }
         }
     }
-}
 
     // Filter vehicles
     function filterVehicles() {
@@ -420,12 +435,12 @@
         });
     }
 
-    // Switch tabs
+    // Switch tabs (works from onclick and from code)
     function switchTab(tab) {
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.classList.remove('active', 'text-primary', 'border-bottom', 'border-primary');
         });
-        event.target.closest('.tab-btn').classList.add('active', 'text-primary', 'border-bottom', 'border-primary');
+        document.getElementById('tab-' + tab).classList.add('active', 'text-primary', 'border-bottom', 'border-primary');
         
         document.querySelectorAll('.tab-pane').forEach(pane => {
             pane.style.display = 'none';
@@ -571,7 +586,7 @@
                                             <tr><td class="text-muted">IMEI:</td><td class="fw-bold">${imei}</td></tr>
                                             <tr><td class="text-muted">Name:</td><td>${vehicle.name || 'N/A'}</td></tr>
                                             <tr><td class="text-muted">Speed:</td><td class="fw-bold text-${vehicle.speed > 0 ? 'success' : 'warning'}">${vehicle.speed || 0} km/h</td></tr>
-                                            <tr><td class="text-muted">Last Update:</td><td>${vehicle.dt_tracker || 'N/A'}</td></tr>
+                                            <tr><td class="text-muted">Last Update:</td><td>${vehicle.dt_tracker || vehicle.last_update || 'N/A'}</td></tr>
                                         </table>
                                     </div>
                                 </div>
@@ -607,6 +622,11 @@
                                     </div>
                                 </div>
                             </div>
+                            <div class="mt-2 text-right">
+                                <button class="btn btn-success btn-sm" onclick="openHistory('${imei}')">
+                                    <i class="fas fa-route me-1"></i>Show History
+                                </button>
+                            </div>
                         `;
                     }
                     
@@ -641,7 +661,6 @@
                 document.getElementById('movingVehicles').textContent = data.stats.moving;
                 document.getElementById('stoppedVehicles').textContent = data.stats.stopped;
                 document.getElementById('offlineVehicles').textContent = data.stats.offline;
-                document.getElementById('lastUpdate').textContent = data.last_update;
                 document.getElementById('lastUpdateHeader').textContent = data.last_update;
                 document.getElementById('legendCount').textContent = data.vehicles.length;
 
@@ -706,6 +725,109 @@
         });
     }
 
+    // ===== HISTORY / ARCHIVE =====
+    let routeLayer = L.layerGroup().addTo(map);
+
+    function initArchive() {
+        const sel = document.getElementById('archiveVehicle');
+        sel.innerHTML = initialVehicles
+            .map(v => `<option value="${v.imei}">${v.name}</option>`)
+            .join('');
+    }
+
+    function toggleCustomRange() {
+        const custom = document.getElementById('archiveRange').value === 'custom';
+        document.getElementById('archiveCustom').style.display = custom ? 'block' : 'none';
+    }
+
+    function openHistory(imei) {
+        map.closePopup();
+        closeVehicleModal();
+        if (sidebarCollapsed) document.getElementById('toggleSidebar').click();
+        switchTab('archive');
+        document.getElementById('archiveVehicle').value = imei;
+        loadHistory();
+    }
+
+    function clearHistory() {
+        routeLayer.clearLayers();
+        document.getElementById('archiveResults').innerHTML = `
+            <div class="empty-state text-center p-4 text-muted">
+                <i class="fas fa-box-open fa-2x mb-2"></i>
+                <p class="small mb-0">Select a vehicle and period</p>
+            </div>`;
+    }
+
+    function zoomTo(lat, lng) {
+        map.setView([lat, lng], 17);
+    }
+
+    function loadHistory() {
+        const imei  = document.getElementById('archiveVehicle').value;
+        const range = document.getElementById('archiveRange').value;
+        const box   = document.getElementById('archiveResults');
+
+        let url = `gpsdashboard/vehicle/${imei}/route?range=${range}`;
+        if (range === 'custom') {
+            const from = document.getElementById('archiveFrom').value;
+            const to   = document.getElementById('archiveTo').value;
+            if (!from || !to) { alert('Select from and to date'); return; }
+            url += `&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+        }
+
+        routeLayer.clearLayers();
+        box.innerHTML = `<div class="text-center p-4">
+            <div class="spinner-border spinner-border-sm text-primary"></div>
+            <p class="small text-muted mb-0 mt-2">Loading route...</p></div>`;
+
+        fetch(url)
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success || !data.route || !data.route.length) {
+                    box.innerHTML = `<div class="text-center p-4 text-muted small">No movement found for this period</div>`;
+                    return;
+                }
+                renderHistory(data);
+            })
+            .catch(() => {
+                box.innerHTML = `<div class="text-center p-4 text-danger small">Failed to load history</div>`;
+            });
+    }
+
+    function renderHistory(data) {
+        const points = data.route
+            .filter(p => p[1] && p[2])
+            .map(p => [parseFloat(p[1]), parseFloat(p[2])]);
+
+        if (!points.length) return;
+
+        const line = L.polyline(points, { color: '#e11', weight: 4, opacity: 0.85 });
+        routeLayer.addLayer(line);
+
+        L.marker(points[0]).bindPopup(`Start<br>${data.route[0][0]}`).addTo(routeLayer);
+        L.marker(points[points.length - 1])
+            .bindPopup(`End<br>${data.route[data.route.length - 1][0]}`).addTo(routeLayer);
+
+        let html = `<div class="small text-muted mb-2">${data.from} → ${data.to}</div>`;
+
+        (data.stops || []).forEach(s => {
+            L.circleMarker([s.lat, s.lng], { radius: 7, color: '#0d6efd', fillOpacity: 0.9 })
+                .bindPopup(`Stopped<br>${s.dt_start} → ${s.dt_end}<br>${s.duration}`)
+                .addTo(routeLayer);
+
+            html += `
+                <div class="bg-white rounded p-2 mb-1 border" style="cursor:pointer;"
+                     onclick="zoomTo(${s.lat}, ${s.lng})">
+                    <span class="badge bg-primary me-1">P</span>
+                    <span class="small">${s.dt_start}</span>
+                    <span class="small text-muted float-right">${s.duration}</span>
+                </div>`;
+        });
+
+        document.getElementById('archiveResults').innerHTML = html;
+        map.fitBounds(line.getBounds(), { padding: [40, 40] });
+    }
+
     // Auto refresh every 30 seconds
     function startAutoRefresh() {
         refreshInterval = setInterval(refreshData, 30000);
@@ -714,6 +836,7 @@
     // Initialize
     document.addEventListener('DOMContentLoaded', function() {
         initializeMarkers();
+        initArchive();
         startAutoRefresh();
         
         // Fix map size after initial render
