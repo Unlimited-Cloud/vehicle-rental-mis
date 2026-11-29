@@ -191,4 +191,47 @@ class GpsDashboardController extends Controller
             ], 500);
         }
     }
+
+
+    public function getVehicleRoute(Request $request, $imei)
+    {
+        $range = $request->get('range', 'today');
+
+        switch ($range) {
+            case 'yesterday':
+                $from = now()->subDay()->startOfDay();
+                $to   = now()->subDay()->endOfDay();
+                break;
+            case '2days':
+                $from = now()->subDays(2)->startOfDay();
+                $to   = now();
+                break;
+            case '7days':
+                $from = now()->subDays(7)->startOfDay();
+                $to   = now();
+                break;
+            default: // today
+                $from = now()->startOfDay();
+                $to   = now();
+        }
+
+        $data = $this->gpsService->getVehicleRoute(
+            $imei,
+            $from->format('Y-m-d H:i:s'),
+            $to->format('Y-m-d H:i:s'),
+            5 // ignore stops shorter than 5 min
+        );
+
+        if (!$data) {
+            return response()->json(['success' => false, 'message' => 'No route data'], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'from'    => $from->format('Y-m-d H:i:s'),
+            'to'      => $to->format('Y-m-d H:i:s'),
+            'route'   => $data['route'] ?? [],
+            'stops'   => $data['stops'] ?? [],
+        ]);
+    }
 }
