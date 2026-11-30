@@ -328,7 +328,7 @@
                                         <td>{{ $booking->vehicle->vehicle_name ?? 'N/A' }}</td>
                                         <td>{{ $booking->customer->name ?? 'N/A' }}</td>
                                         <td>{{ $booking->driver->user->name ?? 'N/A' }}</td>
-                                        <td>{{ $booking->tripRoute->title ?? 'N/A' }}</td>
+                                        <td>{{ $booking->notes ?? 'N/A' }}</td>
                                         <td>{{ \Carbon\Carbon::parse($booking->start_date)->format('M d, Y') }}</td>
                                         <td>{{ \Carbon\Carbon::parse($booking->start_time)->format('h:i A') }}</td>
                                         <td>{{ $booking->total_amount ?? 'N/A' }}</td>
