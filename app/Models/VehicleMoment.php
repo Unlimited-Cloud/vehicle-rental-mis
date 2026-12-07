@@ -58,6 +58,11 @@ class VehicleMoment extends Model
         'dropoff_destination',
         'pax',
         'fuel_charge',
+        //new field
+        'depot_departure_actual_datetime',
+        'pickup_arrival_actual_datetime',
+        'dropoff_actual_datetime',
+        'expense_remarks'
     ];
     protected $appends = [
         'start_image_url',
@@ -103,6 +108,27 @@ class VehicleMoment extends Model
     public function receipt()
     {
         return $this->hasOne(VehicleReceipt::class);
+    }
+
+
+    public function guides()
+    {
+        return $this->belongsToMany(
+            Guide::class,
+            'vehicle_moments_guides',
+            'vehicle_moment_id',
+            'guide_id'
+        )->withTimestamps();
+    }
+
+    public function groundHostesses()
+    {
+        return $this->belongsToMany(
+            GroundHostess::class,
+            'vehicle_moments_ground_hostesses',
+            'vehicle_moment_id',
+            'ground_hostess_id'
+        )->withTimestamps();
     }
 
     public function getStartImageUrlAttribute()

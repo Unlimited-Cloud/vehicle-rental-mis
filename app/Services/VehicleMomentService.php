@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\BookingLog;
+use App\Models\GroundHostess;
+use App\Models\Guide;
 use App\Models\VehicleMoment;
 use App\Models\VehicleQuestionnaireAnswer;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +44,36 @@ class VehicleMomentService
     {
         try {
             DB::beginTransaction();
+            // Existing IDs + newly typed names → final list of IDs
+            $guideIds = $this->resolveIds(
+                Guide::class,
+                $data['guide_ids'] ?? [],
+                $data['new_guides'] ?? []
+            );
+
+            $groundHostessIds = $this->resolveIds(
+                GroundHostess::class,
+                $data['ground_hostess_ids'] ?? [],
+                $data['new_ground_hostesses'] ?? []
+            );
+
+            unset(
+                $data['guide_ids'],
+                $data['ground_hostess_ids'],
+                $data['new_guides'],
+                $data['new_ground_hostesses']
+            );
+
+            if (!empty($data['depot_departure_datetime'])) {
+                $data['depot_departure_actual_datetime'] = now();
+            }
+
+            if (!empty($data['pickup_arrival_datetime'])) {
+                $data['pickup_arrival_actual_datetime'] = now();
+            }
+            if (!empty($data['dropoff_datetime'])) {
+                $data['dropoff_actual_datetime'] = now();
+            }
 
             // Handle image uploads
             if (isset($data['depot_departure_image']) && $data['depot_departure_image'] instanceof \Illuminate\Http\UploadedFile) {
@@ -62,6 +94,19 @@ class VehicleMomentService
 
             // Create vehicle moment
             $vehicleMoment = VehicleMoment::create($data);
+
+            if (!empty($guideIds)) {
+                $vehicleMoment->guides()->sync($guideIds);
+            }
+
+            // Assign Ground Hostesses
+            if (!empty($groundHostessIds)) {
+                $vehicleMoment->groundHostesses()->sync($groundHostessIds);
+            }
+            // $data['depot_departure_actual_datetime'] = now();
+            // $data['pickup_arrival_actual_datetime'] = now();
+            // $data['dropoff_actual_datetime'] = now();
+
 
             // Sync booking status based on trip progress
             if (!empty($vehicleMoment->booking_id)) {
@@ -126,6 +171,29 @@ class VehicleMomentService
             Log::error('Failed to create vehicle moment: ' . $e->getMessage());
             throw $e;
         }
+    }
+
+    /**
+     * Merge existing IDs with newly typed names, creating records for names
+     * that don't exist yet. Reuses an existing record if the name already exists.
+     */
+    private function resolveIds(string $modelClass, array $existingIds, array $newNames): array
+    {
+        $ids = $existingIds;
+
+        foreach ($newNames as $name) {
+            $name = trim($name);
+            if ($name === '') {
+                continue;
+            }
+
+            $record = $modelClass::whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->first()
+                ?? $modelClass::create(['name' => $name]);
+
+            $ids[] = $record->id;
+        }
+
+        return array_values(array_unique($ids));
     }
     /**
      * Update vehicle moment with questionnaire answers

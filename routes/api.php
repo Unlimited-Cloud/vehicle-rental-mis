@@ -200,6 +200,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [DriverController::class, 'logout']);
         Route::get('/get-vehicle', [DriverController::class, 'GetVehicle']);
         Route::get('/get-helpers', [DriverController::class, 'getHelpers']);
+        Route::get('/get-guides', [DriverController::class, 'getGuides']);
+        Route::get('/get-ground-hostesses', [DriverController::class, 'getGroundHostesses']);
         Route::get('/driver-bookings/{driverId}', [DriverController::class, 'getDriverBookings']);
         Route::get('/driver-upcoming-bookings/{driverId}', [DriverController::class, 'getDriverUpcomingBookings']);
         Route::get('questionnaires', [DriverController::class, 'getAllQuestionnaire']);

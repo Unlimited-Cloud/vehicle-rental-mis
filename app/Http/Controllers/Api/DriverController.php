@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use App\Models\CrewProfile;
+use App\Models\GroundHostess;
+use App\Models\Guide;
 use App\Models\Vehicle;
 use App\Models\VehicleBooking;
 use Illuminate\Support\Facades\DB;
@@ -219,6 +221,24 @@ class DriverController extends Controller
             // Questionnaire answers
             'answers'   => 'sometimes|array',
             'answers.*' => 'nullable',
+
+            // Additional information
+            'pax'             => 'nullable|integer|min:0',
+            'notes'           => 'nullable|string',
+            'expenses'        => 'nullable|numeric|min:0',
+            'expenses_remarks' => 'nullable|string',
+
+            // Guides
+            'guide_ids'     => 'sometimes|array',
+            'guide_ids.*'   => 'required|distinct|exists:guides,id',
+            'new_guides'    => 'sometimes|array',
+            'new_guides.*'  => 'required|string|max:255',
+
+            // Ground Hostesses
+            'ground_hostess_ids'     => 'sometimes|array',
+            'ground_hostess_ids.*'   => 'required|distinct|exists:ground_hostesses,id',
+            'new_ground_hostesses'   => 'sometimes|array',
+            'new_ground_hostesses.*' => 'required|string|max:255',
         ]);
 
         if ($validator->fails()) {
@@ -247,7 +267,14 @@ class DriverController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Vehicle moment created successfully',
-                'data'    => $vehicleMoment->load(['driver', 'helper', 'vehicle', 'questionnaireAnswers']),
+                'data'    => $vehicleMoment->load([
+                    'driver',
+                    'helper',
+                    'vehicle',
+                    'questionnaireAnswers',
+                    'guides',
+                    'groundHostesses',
+                ]),
             ], 201);
         } catch (\Exception $e) {
             Log::error('storeMovements failed: ' . $e->getMessage());
@@ -258,5 +285,24 @@ class DriverController extends Controller
                 'error'   => config('app.debug') ? $e->getMessage() : 'Something went wrong',
             ], 500);
         }
+    }
+
+    public function getGuides()
+    {
+        $guides = Guide::where('status', '1')->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $guides
+        ]);
+    }
+
+    public function getGroundHostesses()
+    {
+        $groundHostesses = GroundHostess::where('status', '1')->get();
+        return response()->json([
+            'success' => true,
+            'data' => $groundHostesses
+        ]);
     }
 }
