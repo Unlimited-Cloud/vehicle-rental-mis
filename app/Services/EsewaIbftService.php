@@ -84,6 +84,11 @@ class EsewaIbftService
 
             ], withAuth: false);
 
+            Log::info("fetchNewToken response",[
+                "response" => $response,
+            ]);
+
+
             $token = $response['data']['token'] ?? $response['Data']['token'] ?? null;
 
             if (empty($token)) {
@@ -139,12 +144,20 @@ class EsewaIbftService
             'account_holder_name' => $accountHolderName,
             'swift_code'          => $swiftCode,
         ];
+        Log::info("validateAccount",[
+            "payload" => $payload,
+            "url" => $this->baseUrl . '/api/fonegateway/ibft/v1/validate_account'
+        ]);
 
         $response = $this->makeRequest(
             'POST',
             $this->baseUrl . '/api/fonegateway/ibft/v1/validate_account',
             $payload
         );
+
+        Log::info("validateAccount response",[
+            "response" => $response,
+        ]);
 
         if (($response['Code'] ?? '') !== '0000') {
             throw new Exception('eSewa account validation failed: ' . ($response['Message'] ?? 'Unknown error'));
