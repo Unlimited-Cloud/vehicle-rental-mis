@@ -39,7 +39,7 @@ class EsewaIbftService
             $hmac_key = 'ZXNld2Fjb3';
             $client_id = 'CP0039005';
             $user_name = 'allen@kathmandusightseeing.com';
-            $pass_word = 'Bailochanapi@123#';
+            $pass_word = 'Unlimited@2027';
             $cert_path = "C:/xampp/htdocs/vehicle-rental-mis/certs/esewa.pem";
             $cert_password = '(nI$V$%6';
         }
@@ -83,6 +83,11 @@ class EsewaIbftService
                 // 'grant_type' => 'password',
 
             ], withAuth: false);
+
+            Log::info("fetchNewToken response",[
+                "response" => $response,
+            ]);
+
 
             $token = $response['data']['token'] ?? $response['Data']['token'] ?? null;
 
@@ -139,12 +144,20 @@ class EsewaIbftService
             'account_holder_name' => $accountHolderName,
             'swift_code'          => $swiftCode,
         ];
+        Log::info("validateAccount",[
+            "payload" => $payload,
+            "url" => $this->baseUrl . '/api/fonegateway/ibft/v1/validate_account'
+        ]);
 
         $response = $this->makeRequest(
             'POST',
             $this->baseUrl . '/api/fonegateway/ibft/v1/validate_account',
             $payload
         );
+
+        Log::info("validateAccount response",[
+            "response" => $response,
+        ]);
 
         if (($response['Code'] ?? '') !== '0000') {
             throw new Exception('eSewa account validation failed: ' . ($response['Message'] ?? 'Unknown error'));
@@ -333,8 +346,16 @@ class EsewaIbftService
 
     public function generateIdentityString(string ...$fields): string
     {
-        $message = implode(',', $fields);
-        return hash_hmac('sha256', $message, $this->hmacKey);
+        try{
+            $message = implode(',', $fields);
+            Log::info("generateIdentityString param",[
+                "message" => $message,
+                "hmacKey" => $this->hmacKey
+            ]);
+            return hash_hmac('sha256', $message, $this->hmacKey);    
+        }catch( \Exception $e){
+            Log::error("generateIdentityString error",["message" => $e->getMessage()]);
+        } 
     }
 
     public function generateIdentityStringT(string ...$fields): string
