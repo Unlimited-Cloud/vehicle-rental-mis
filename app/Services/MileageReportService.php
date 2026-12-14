@@ -66,7 +66,7 @@ class MileageReportService
 
                 // Prefer the full-tank figure, otherwise estimate from km moved
                 $kmpl  = $this->kmPerLitre($fills);
-                $basis = $kmpl !== null ? 'Full tank' : null;
+                $basis = $kmpl !== null ? 'From fuel fills' : null;
                 if ($kmpl === null && $moved > 0 && $litres > 0) {
                     $kmpl  = $moved / $litres;
                     $basis = 'Estimate';
