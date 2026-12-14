@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Coupon;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -13,9 +14,12 @@ use App\Models\Vehicle;
 use App\Models\VehicleBooking;
 use Illuminate\Support\Facades\DB;
 use App\Models\Questionnaire;
+use App\Models\VehicleMomentFuelLog;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
 use App\Services\VehicleMomentService;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 
 class DriverController extends Controller
 {
@@ -226,7 +230,7 @@ class DriverController extends Controller
             'pax'             => 'nullable|integer|min:0',
             'notes'           => 'nullable|string',
             'expenses'        => 'nullable|numeric|min:0',
-            'expenses_remarks' => 'nullable|string',
+            'expense_remarks' => 'nullable|string',
 
             // Guides
             'guide_ids'     => 'sometimes|array',
@@ -239,6 +243,40 @@ class DriverController extends Controller
             'ground_hostess_ids.*'   => 'required|distinct|exists:ground_hostesses,id',
             'new_ground_hostesses'   => 'sometimes|array',
             'new_ground_hostesses.*' => 'required|string|max:255',
+
+
+            // Fuel / charging (single entry)
+            'fuel_log'                         => 'sometimes|array',
+            'fuel_log.logged_at'               => 'required_with:fuel_log|date',
+            'fuel_log.fuel_type'               => 'required_with:fuel_log|in:ev,diesel,petrol',
+
+            // Diesel / petrol
+            'fuel_log.litres'                  => 'nullable|numeric|min:0',
+            'fuel_log.rate_per_litre'          => 'nullable|numeric|min:0',
+            'fuel_log.odometer_before'         => 'nullable|numeric|min:0',
+            'fuel_log.odometer_before_image'   => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'fuel_log.odometer_after'          => 'nullable|numeric|min:0',
+            'fuel_log.odometer_after_image'    => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'fuel_log.pump_meter_before'       => 'nullable|numeric|min:0',
+            'fuel_log.pump_meter_before_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'fuel_log.pump_meter_after'        => 'nullable|numeric|min:0',
+            'fuel_log.pump_meter_after_image'  => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'fuel_log.bill_image'              => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'fuel_log.coupon_image'            => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'fuel_log.fuel_amount'             => 'nullable|numeric|min:0',
+
+            // EV
+            'fuel_log.charging_kwh'            => 'nullable|numeric|min:0',
+            'fuel_log.charging_amount'         => 'nullable|numeric|min:0',
+            'fuel_log.charging_station'        => 'nullable|string|max:255',
+            'fuel_log.charging_receipt_image'  => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+
+            // Additional
+            'fuel_log.parking_amount'          => 'nullable|numeric|min:0',
+            'fuel_log.parking_ticket_image'    => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'fuel_log.other_amount'            => 'nullable|numeric|min:0',
+            'fuel_log.other_remarks'           => 'nullable|string|max:255',
+            'fuel_log.remarks'                 => 'nullable|string',
         ]);
 
         if ($validator->fails()) {
@@ -250,6 +288,16 @@ class DriverController extends Controller
 
         try {
             $data = $validator->validated();
+            Log::info('upload debug', [
+                'content_type'   => $request->header('Content-Type'),
+                'method'         => $request->method(),
+                'all_file_keys'  => array_keys($request->allFiles()),
+                'raw_FILES_keys' => array_keys($_FILES),
+                'input_keys'     => array_keys($request->all()),
+                'fuel_log_keys'  => array_keys((array) $request->input('fuel_log', [])),
+            ]);
+
+            // dd("here");
 
             // validated() keeps UploadedFile instances, but be explicit so the
             // service's `instanceof UploadedFile` checks always work
@@ -257,6 +305,10 @@ class DriverController extends Controller
                 if ($request->hasFile($field)) {
                     $data[$field] = $request->file($field);
                 }
+            }
+            $fuelFiles = $request->allFiles()['fuel_log'] ?? [];
+            foreach ($fuelFiles as $field => $file) {
+                $data['fuel_log'][$field] = $file;
             }
 
             // Default crew/vehicle info from the booking if the app didn't send it
@@ -274,6 +326,7 @@ class DriverController extends Controller
                     'questionnaireAnswers',
                     'guides',
                     'groundHostesses',
+                    'fuelLogs',
                 ]),
             ], 201);
         } catch (\Exception $e) {
@@ -304,5 +357,220 @@ class DriverController extends Controller
             'success' => true,
             'data' => $groundHostesses
         ]);
+    }
+
+    public function Coupons($driverId)
+    {
+        $tz    = 'Asia/Kathmandu';
+        $start = now($tz)->startOfDay()->timezone(config('app.timezone'));
+        $coupons = Coupon::with(['petrolPump', 'vehicle', 'driver.user:id,name'])
+            ->where('driver_id', $driverId)
+            ->where('used', 0)
+            ->latest()
+            ->get()
+            ->map(function ($c) {
+                return [
+                    'id'             => $c->id,
+                    'coupon_number'  => $c->coupon_number,
+                    'petrol_pump_id' => $c->petrolPump->id ?? null,
+                    'petrol_pump'    => $c->petrolPump->name ?? null,
+                    'driver_id' => $c->driver_id,                 // crew_profiles.id
+                    'driver'    => $c->driver->user->name ?? null,
+                    'vehicle_id'        => $c->vehicle->id ?? $c->vehicle->vehicle_name ?? null,
+                    'vehicle'        => $c->vehicle->vehicle_name ?? $c->vehicle->id ?? null,
+                    'booking_id'     => $c->booking_id,
+                    'fuel_type'      => $c->fuel_type,
+                    'litres'         => $c->litres,
+                    'amount'         => $c->amount,
+                    'advance_given'  => (bool) $c->advance_given,
+                    'advance_amount' => $c->advance_amount,
+                    'photo_url'      => $c->coupon_photo ? asset($c->coupon_photo) : null,
+                    'used'           => (bool) $c->used,
+                    'used_at'        => $c->used_at
+                        ? $c->used_at->setTimezone('Asia/Kathmandu')->format('Y-m-d H:i:s')
+                        : null,
+                    'created_at'     => $c->created_at->setTimezone('Asia/Kathmandu')->format('Y-m-d H:i:s'),
+                ];
+            });
+
+        return response()->json([
+            'success' => true,
+            'count'   => $coupons->count(),
+            'data'    => $coupons,
+        ]);
+    }
+
+
+
+    public function StoreFuelLogs(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'vehicle_moment_id' => 'nullable|exists:vehicle_moments,id',
+            'vehicle_id' => 'nullable|exists:vehicles,id',
+            'driver_id' => 'nullable|exists:crew_profiles,id',
+            'petrol_pump_id' => 'nullable|integer',
+
+            'logged_at' => 'nullable|date',
+            'fuel_type' => 'nullable|string|in:diesel,petrol,ev',
+
+            'litres' => 'nullable|numeric|min:0',
+            'rate_per_litre' => 'nullable|numeric|min:0',
+            'odometer_before' => 'nullable|numeric|min:0',
+            'odometer_after' => 'nullable|numeric|min:0',
+
+            'pump_meter_before' => 'nullable|numeric|min:0',
+            'pump_meter_after' => 'nullable|numeric|min:0',
+
+            'fuel_amount' => 'nullable|numeric|min:0',
+            'charging_kwh' => 'nullable|numeric|min:0',
+            'charging_amount' => 'nullable|numeric|min:0',
+            'charging_station' => 'nullable|string|max:255',
+
+            'parking_amount' => 'nullable|numeric|min:0',
+            'other_amount' => 'nullable|numeric|min:0',
+            'other_remarks' => 'nullable|string',
+            'remarks' => 'nullable|string',
+
+            'odometer_before_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'odometer_after_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'pump_meter_before_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'pump_meter_after_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'bill_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'coupon_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'charging_receipt_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'parking_ticket_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'fuel_meter_before_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'fuel_meter_after_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'coupon_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('coupons', 'id')->where('used', 0),
+            ],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        try {
+            $data = $validator->validated();
+
+            $imageFields = [
+                'odometer_before_image',
+                'odometer_after_image',
+                'pump_meter_before_image',
+                'pump_meter_after_image',
+                'bill_image',
+                'coupon_image',
+                'charging_receipt_image',
+                'parking_ticket_image',
+                'fuel_meter_before_image',
+                'fuel_meter_after_image',
+            ];
+
+            $uploadPath = public_path('uploads/vehicle_moment_fuel_logs');
+
+            if (!file_exists($uploadPath)) {
+                mkdir($uploadPath, 0755, true);
+            }
+
+            foreach ($imageFields as $field) {
+                if ($request->hasFile($field)) {
+                    $file = $request->file($field);
+
+                    $fileName = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+
+                    $file->move($uploadPath, $fileName);
+
+                    $data[$field] = 'uploads/vehicle_moment_fuel_logs/' . $fileName;
+                }
+            }
+
+            $fuelLog = DB::transaction(function () use ($data) {
+                $fuelLog = VehicleMomentFuelLog::create($data);
+
+                if (!empty($data['coupon_id'])) {
+                    $updated = Coupon::where('id', $data['coupon_id'])
+                        ->where('used', 0)
+                        ->update([
+                            'used' => 1,
+                            'used_at' => now(),
+                        ]);
+
+                    if (!$updated) {
+                        throw ValidationException::withMessages([
+                            'coupon_id' => 'This coupon has already been used.',
+                        ]);
+                    }
+                }
+
+                return $fuelLog;
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Fuel log created successfully.',
+                'data' => $fuelLog->load(['vehicle', 'driver.user', 'vehicleMoment']),
+            ], 201);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed.',
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to create fuel log.',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function GetFuelLogs(Request $request)
+    {
+        try {
+            $query = VehicleMomentFuelLog::with([
+                'vehicle',
+                'driver.user',
+                'vehicleMoment',
+            ]);
+
+            if ($request->filled('vehicle_moment_id')) {
+                $query->where('vehicle_moment_id', $request->vehicle_moment_id);
+            }
+
+            if ($request->filled('vehicle_id')) {
+                $query->where('vehicle_id', $request->vehicle_id);
+            }
+
+            if ($request->filled('driver_id')) {
+                $query->where('driver_id', $request->driver_id);
+            }
+
+            if ($request->filled('fuel_type')) {
+                $query->where('fuel_type', $request->fuel_type);
+            }
+
+            $fuelLogs = $query->latest('id')->paginate(
+                $request->input('per_page', 15)
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Fuel logs fetched successfully.',
+                'data' => $fuelLogs,
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to fetch fuel logs.',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
     }
 }

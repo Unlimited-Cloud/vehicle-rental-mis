@@ -28,8 +28,14 @@
     <th>Coupon Number</th>
     <th>Petrol Pump ID</th>
     <th>Amount</th>
-    <th>Booking ID</th>
-    <th>Used At</th>
+    <th>Fuel</th>
+    <th>Litres</th>
+    <th>Advance (NPR)</th>
+    <th>Photo</th>
+    <th>Vehicle</th>
+    <th>Driver</th>
+    {{-- <th>Booking ID</th>
+    <th>Used At</th> --}}
     <th>Actions</th>
 </tr>
 </thead>
@@ -44,10 +50,30 @@
     <td>{{ $item->petrolPump->name ?? 'N/A' }}</td>
 
     <td>{{ $item->amount }}</td>
+    <td>{{ $item->fuel_type ? ucfirst($item->fuel_type) : 'N/A' }}</td>
+<td>{{ $item->litres ?? 'N/A' }}</td>
+<td>
+    @if($item->advance_given)
+        <span class="badge badge-success">Yes</span> NPR {{ number_format($item->advance_amount, 2) }}
+    @else
+        <span class="badge badge-secondary">No</span>
+    @endif
+</td>
+<td>
+    @if($item->coupon_photo)
+        <a href="{{ asset($item->coupon_photo) }}" target="_blank">
+            <img src="{{ asset($item->coupon_photo) }}" style="height:40px;" alt="Coupon">
+        </a>
+    @else
+        N/A
+    @endif
+</td>
+<td>{{ $item->vehicle->vehicle_name ?? $item->vehicle->imei ?? 'N/A' }}</td>
+<td>{{ $item->driver->user->name ?? 'N/A' }}</td>
 
-    <td>{{ $item->booking_id ?? 'N/A' }}</td>
+    {{-- <td>{{ $item->booking_id ?? 'N/A' }}</td> --}}
 
-    <td>
+    {{-- <td>
         @if($item->used)
         <p class="text-sm font-semibold text-gray-600">
             <span class="text-violet-600">
@@ -57,7 +83,7 @@
         @else
             <span class="badge badge-secondary">No</span>
         @endif
-    </td>
+    </td> --}}
 
     <td>
         <a href="{{ route('admin.coupons.pdf', $item->id) }}" 

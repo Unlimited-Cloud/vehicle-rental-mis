@@ -14,7 +14,7 @@
 <div class="container-fluid">
 
 <form action="{{ isset($coupon) ? route('admin.coupons.update',$coupon->id) : route('admin.coupons.store') }}"
-      method="POST">
+      method="POST" enctype="multipart/form-data">
 
 @csrf
 @if(isset($coupon)) @method('PUT') @endif
@@ -61,12 +61,101 @@
             <!-- Amount -->
             <div class="col-md-6 mt-3">
                 <div class="form-group">
-                    <label>Amount *</label>
+                    <label>Amount</label>
                     <input type="number" step="0.01" name="amount" class="form-control"
                            placeholder="Enter amount"
-                           value="{{ old('amount',$coupon->amount ?? '') }}" required>
+                           value="{{ old('amount',$coupon->amount ?? '') }}">
                 </div>
             </div>
+
+            <!-- Fuel Type -->
+<div class="col-md-6 mt-3">
+    <div class="form-group">
+        <label>Fuel Type *</label>
+        <select name="fuel_type" class="form-control" required>
+            <option value="">Select Fuel</option>
+            <option value="diesel" {{ old('fuel_type', $coupon->fuel_type ?? 'diesel') == 'diesel' ? 'selected' : '' }}>Diesel</option>
+            <option value="petrol" {{ old('fuel_type', $coupon->fuel_type ?? 'diesel') == 'petrol' ? 'selected' : '' }}>Petrol</option>
+        </select>
+    </div>
+</div>
+
+<!-- Litres -->
+<div class="col-md-6 mt-3">
+    <div class="form-group">
+        <label>Litres *</label>
+        <input type="number" step="0.01" min="0" name="litres" class="form-control"
+               placeholder="Enter litres"
+               value="{{ old('litres', $coupon->litres ?? '') }}" required>
+    </div>
+</div>
+
+<!-- Coupon Photo -->
+<div class="col-md-6 mt-3">
+    <div class="form-group">
+        <label>Photo of Coupon</label>
+        <input type="file" name="coupon_photo" class="form-control-file" accept="image/*">
+        @if(isset($coupon) && $coupon->coupon_photo)
+            <div class="mt-2">
+                <a href="{{ asset($coupon->coupon_photo) }}" target="_blank">
+                    <img src="{{ asset($coupon->coupon_photo) }}" alt="Coupon"
+                         style="max-height:100px; border:1px solid #ddd; padding:2px;">
+                </a>
+            </div>
+        @endif
+    </div>
+</div>
+
+<!-- Advance Given -->
+{{-- <div class="col-md-6 mt-3">
+    <div class="form-group">
+        <label>Advance Amount Given? *</label>
+        @php $adv = old('advance_given', isset($coupon) ? (int) $coupon->advance_given : 0); @endphp
+        <select name="advance_given" id="advance_given" class="form-control" required>
+            <option value="0" {{ $adv == 0 ? 'selected' : '' }}>No</option>
+            <option value="1" {{ $adv == 1 ? 'selected' : '' }}>Yes</option>
+        </select>
+    </div>
+</div> --}}
+
+<!-- Advance Amount (shown only if Yes) -->
+<div class="col-md-6 mt-3">
+    <div class="form-group">
+        <label>Advance Amount (NPR) (Only if exists)</label>
+        <input type="number" step="0.01" min="0" name="advance_amount" id="advance_amount"
+               class="form-control" placeholder="Enter amount in NPR"
+               value="{{ old('advance_amount', $coupon->advance_amount ?? '') }}">
+    </div>
+</div>
+<!-- Vehicle -->
+<div class="col-md-6 mt-3">
+    <div class="form-group">
+        <label>Vehicle </label>
+        <select name="vehicle_id" class="form-control">
+            <option value="">Select Vehicle</option>
+            @foreach($vehicles as $vehicle)
+                <option value="{{ $vehicle->id }}"
+                    {{ old('vehicle_id', $coupon->vehicle_id ?? '') == $vehicle->id ? 'selected' : '' }}>
+                    {{ $vehicle->vehicle_name ?? $vehicle->imei ?? ('Vehicle #'.$vehicle->id) }}
+                </option>
+            @endforeach
+        </select>
+    </div>
+</div>
+<div class="col-md-6 mt-3">
+    <div class="form-group">
+        <label>Driver </label>
+<select name="driver_id" class="form-control">
+    <option value="">Select Driver</option>
+    @foreach($drivers as $driver)
+        <option value="{{ $driver->id }}"
+            {{ old('driver_id', $coupon->driver_id ?? '') == $driver->id ? 'selected' : '' }}>
+            {{ $driver->user->name ?? ('Driver #'.$driver->id) }}
+        </option>
+    @endforeach
+</select>
+  </div>
+</div>
 
             <!-- Booking -->
             <div class="col-md-6 mt-3">
@@ -107,3 +196,16 @@
 </section>
 
 @endsection
+
+{{-- <script>
+$(function () {
+    function toggleAdvance() {
+        const yes = $('#advance_given').val() === '1';
+        $('#advance_amount_wrap').toggle(yes);
+        $('#advance_amount').prop('required', yes);
+        if (!yes) $('#advance_amount').val('');
+    }
+    $('#advance_given').on('change', toggleAdvance);
+    toggleAdvance();
+});
+</script> --}}

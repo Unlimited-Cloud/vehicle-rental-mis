@@ -131,6 +131,11 @@ class VehicleMoment extends Model
         )->withTimestamps();
     }
 
+    public function fuelLogs()
+    {
+        return $this->hasMany(VehicleMomentFuelLog::class, 'vehicle_moment_id');
+    }
+
     public function getStartImageUrlAttribute()
     {
         return $this->start_image ? asset($this->start_image) : null;

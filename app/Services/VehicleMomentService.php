@@ -6,6 +6,7 @@ use App\Models\BookingLog;
 use App\Models\GroundHostess;
 use App\Models\Guide;
 use App\Models\VehicleMoment;
+use App\Models\VehicleMomentFuelLog;
 use App\Models\VehicleQuestionnaireAnswer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -63,6 +64,10 @@ class VehicleMomentService
                 $data['new_guides'],
                 $data['new_ground_hostesses']
             );
+            // $fuelLogs = $data['fuel_logs'] ?? [];
+            // unset($data['fuel_logs']);
+            $fuelLog = $data['fuel_log'] ?? null;
+            unset($data['fuel_log']);
 
             if (!empty($data['depot_departure_datetime'])) {
                 $data['depot_departure_actual_datetime'] = now();
@@ -164,6 +169,14 @@ class VehicleMomentService
                 $this->saveQuestionnaireAnswers($vehicleMoment->id, $data['answers']);
             }
 
+            // if (!empty($fuelLogs)) {
+            //     $this->saveFuelLogs($vehicleMoment->id, $fuelLogs);
+            // }
+
+            if (!empty($fuelLog)) {
+                $this->saveFuelLog($vehicleMoment->id, $fuelLog);
+            }
+
             DB::commit();
             return $vehicleMoment;
         } catch (\Exception $e) {
@@ -171,6 +184,144 @@ class VehicleMomentService
             Log::error('Failed to create vehicle moment: ' . $e->getMessage());
             throw $e;
         }
+    }
+
+    /**
+     * Save fuel / EV charging logs (images go to public/uploads/moments/fuelimage)
+     */
+    // private function saveFuelLogs($vehicleMomentId, array $logs)
+    // {
+    //     $fuelPath = 'uploads/moments/fuelimage';
+
+    //     $imageFields = [
+    //         'bill_image'              => 'fuel_bill',
+    //         'coupon_image'            => 'fuel_coupon',
+    //         'odometer_before_image'   => 'odometer_before',
+    //         'odometer_after_image'    => 'odometer_after',
+    //         'pump_meter_before_image' => 'pump_meter_before',
+    //         'pump_meter_after_image'  => 'pump_meter_after',
+    //         'charging_receipt_image'  => 'charging_receipt',
+    //         'parking_ticket_image'    => 'parking_ticket',
+    //     ];
+
+    //     $evOnlyFields = ['charging_kwh', 'charging_amount', 'charging_station', 'charging_receipt_image'];
+
+    //     $fuelOnlyFields = [
+    //         'litres',
+    //         'rate_per_litre',
+    //         'odometer_before',
+    //         'odometer_after',
+    //         'odometer_before_image',
+    //         'odometer_after_image',
+    //         'pump_meter_before',
+    //         'pump_meter_after',
+    //         'pump_meter_before_image',
+    //         'pump_meter_after_image',
+    //         'bill_image',
+    //         'coupon_image',
+    //         'fuel_amount',
+    //     ];
+
+    //     foreach ($logs as $log) {
+    //         $isEv = ($log['fuel_type'] ?? null) === 'ev';
+
+    //         // Remove fields that don't belong to this fuel type
+    //         foreach ($isEv ? $fuelOnlyFields : $evOnlyFields as $field) {
+    //             unset($log[$field]);
+    //         }
+
+    //         // Upload images
+    //         foreach ($imageFields as $field => $prefix) {
+    //             if (isset($log[$field]) && $log[$field] instanceof \Illuminate\Http\UploadedFile) {
+    //                 $log[$field] = $this->uploadImage($log[$field], $prefix, $fuelPath);
+    //             } else {
+    //                 unset($log[$field]);
+    //             }
+    //         }
+
+    //         // Derive litres from the pump meter if not entered
+    //         if (
+    //             !$isEv
+    //             && empty($log['litres'])
+    //             && isset($log['pump_meter_before'], $log['pump_meter_after'])
+    //         ) {
+    //             $log['litres'] = round($log['pump_meter_after'] - $log['pump_meter_before'], 2);
+    //         }
+
+    //         $log['vehicle_moment_id'] = $vehicleMomentId;
+
+    //         VehicleMomentFuelLog::create($log);
+    //     }
+    // }
+
+    /**
+     * Save the fuel / EV charging entry (images go to public/uploads/moments/fuelimage)
+     */
+    private function saveFuelLog($vehicleMomentId, array $log)
+    {
+        $fuelPath = 'uploads/moments/fuelimage';
+        Log::info('fuel_log payload types', array_map(
+            fn($v) => is_object($v) ? get_class($v) : gettype($v),
+            $log
+        ));
+
+        $imageFields = [
+            'bill_image'              => 'fuel_bill',
+            'coupon_image'            => 'fuel_coupon',
+            'odometer_before_image'   => 'odometer_before',
+            'odometer_after_image'    => 'odometer_after',
+            'pump_meter_before_image' => 'pump_meter_before',
+            'pump_meter_after_image'  => 'pump_meter_after',
+            'charging_receipt_image'  => 'charging_receipt',
+            'parking_ticket_image'    => 'parking_ticket',
+        ];
+
+        $evOnlyFields = ['charging_kwh', 'charging_amount', 'charging_station', 'charging_receipt_image'];
+
+        $fuelOnlyFields = [
+            'litres',
+            'rate_per_litre',
+            'odometer_before',
+            'odometer_after',
+            'odometer_before_image',
+            'odometer_after_image',
+            'pump_meter_before',
+            'pump_meter_after',
+            'pump_meter_before_image',
+            'pump_meter_after_image',
+            'bill_image',
+            'coupon_image',
+            'fuel_amount',
+        ];
+
+        $isEv = ($log['fuel_type'] ?? null) === 'ev';
+
+        // Remove fields that don't belong to this fuel type
+        foreach ($isEv ? $fuelOnlyFields : $evOnlyFields as $field) {
+            unset($log[$field]);
+        }
+
+        // Upload images
+        foreach ($imageFields as $field => $prefix) {
+            if (isset($log[$field]) && $log[$field] instanceof \Illuminate\Http\UploadedFile) {
+                $log[$field] = $this->uploadImage($log[$field], $prefix, $fuelPath);
+            } else {
+                unset($log[$field]);
+            }
+        }
+
+        // Derive litres from the pump meter if not entered
+        if (
+            !$isEv
+            && empty($log['litres'])
+            && isset($log['pump_meter_before'], $log['pump_meter_after'])
+        ) {
+            $log['litres'] = round($log['pump_meter_after'] - $log['pump_meter_before'], 2);
+        }
+
+        $log['vehicle_moment_id'] = $vehicleMomentId;
+
+        return VehicleMomentFuelLog::create($log);
     }
 
     /**
@@ -404,9 +555,22 @@ class VehicleMomentService
     /**
      * Upload image to storage
      */
-    private function uploadImage($file, $type)
+    // private function uploadImage($file, $type)
+    // {
+    //     $path = 'uploads/moments/';
+    //     $name = time() . '_' . $type . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+
+    //     if (!file_exists(public_path($path))) {
+    //         mkdir(public_path($path), 0777, true);
+    //     }
+
+    //     $file->move(public_path($path), $name);
+    //     return $path . $name;
+    // }
+
+    private function uploadImage($file, $type, $path = 'uploads/moments/')
     {
-        $path = 'uploads/moments/';
+        $path = rtrim($path, '/') . '/';
         $name = time() . '_' . $type . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
 
         if (!file_exists(public_path($path))) {
