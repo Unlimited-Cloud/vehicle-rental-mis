@@ -375,7 +375,9 @@ class EsewaIbftController extends Controller
                 'created_user_type'  => 'user',
             ];
 
-            Log::info('Dashboard Transfer Payload', $payload);
+            Log::info("Dashboard Transfer Payload",[
+                "body" => $payload
+            ]);
 
             $payment = $this->esewa->directSingleTransaction($payload);
 
@@ -1092,8 +1094,8 @@ class EsewaIbftController extends Controller
             $validationData = null;
 
             // Check the response structure
-            if (isset($response['Data']['ibft_corporate_account_validation_response'])) {
-                $validationResponse = $response['Data']['ibft_corporate_account_validation_response'];
+            if (isset($response['code'])) {
+                $validationResponse = $response;
 
                 // Success code is "0" (string) according to your response
                 if ($validationResponse['code'] === '0' || $validationResponse['code'] == 0) {
@@ -1307,6 +1309,7 @@ class EsewaIbftController extends Controller
                 'unique_id'       => $uniqueId,
                 'identity_string' => $identityString,
             ];
+            Log::info("paymentOrchestrationPayout payload",["data" => $payload]);
 
             Log::info('Payment orchestration payout initiated', [
                 'unique_id' => $uniqueId,

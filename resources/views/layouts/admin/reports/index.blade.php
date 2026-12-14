@@ -156,10 +156,16 @@
                                                     <i class="fas fa-hand-holding-usd"></i> Received & Receivables
                                                 </a>
                                             </li>
+                                            <li class="nav-item">
+                                                <a class="nav-link" id="mileage-tab" data-toggle="pill" href="#mileage" role="tab">
+                                                    <i class="fas fa-road"></i> Mileage
+                                                </a>
+                                            </li>
                                         </ul>
                                     </div>
                                     <div class="card-body">
                                         <div class="tab-content" id="reportTabsContent">
+                                            @include('layouts.admin.reports.partials.mileage')
                                             <!-- Tab 1: Profitability per Vehicle -->
                                             <div class="tab-pane fade " id="profitability" role="tabpanel" aria-labelledby="profitability-tab">
                                                 <div class="table-responsive">

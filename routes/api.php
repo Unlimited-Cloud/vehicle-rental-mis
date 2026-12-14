@@ -200,11 +200,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [DriverController::class, 'logout']);
         Route::get('/get-vehicle', [DriverController::class, 'GetVehicle']);
         Route::get('/get-helpers', [DriverController::class, 'getHelpers']);
+        Route::get('/get-guides', [DriverController::class, 'getGuides']);
+        Route::get('/get-ground-hostesses', [DriverController::class, 'getGroundHostesses']);
         Route::get('/driver-bookings/{driverId}', [DriverController::class, 'getDriverBookings']);
         Route::get('/driver-upcoming-bookings/{driverId}', [DriverController::class, 'getDriverUpcomingBookings']);
         Route::get('questionnaires', [DriverController::class, 'getAllQuestionnaire']);
         Route::get('questionnaires/{id}', [DriverController::class, 'getQuestionnaire']);
         Route::post('/store-movements', [DriverController::class, 'storeMovements']);
+        Route::get('questionnaires', [DriverController::class, 'getAllQuestionnaire']);
+        Route::get('questionnaires', [DriverController::class, 'getAllQuestionnaire']);
+        Route::get('coupons/{driverId}', [DriverController::class, 'Coupons']);
+        Route::get('fuel-logs', [DriverController::class, 'GetFuelLogs']);
+        Route::post('fuel-logs', [DriverController::class, 'StoreFuelLogs']);
     });
 });
 

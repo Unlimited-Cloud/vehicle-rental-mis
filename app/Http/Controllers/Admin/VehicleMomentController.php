@@ -312,11 +312,79 @@ class VehicleMomentController extends Controller
                 ->withInput();
         }
     }
+    // public function show(VehicleMoment $vehicleMoment)
+    // {
+    //     Gate::authorize('read_vehicles_vehicle_movement');
+    //     try {
+    //         // Fetch vehicle moment with joins
+    //         $moment = DB::table('vehicle_moments as vm')
+    //             ->select(
+    //                 'vm.*',
+    //                 'v.vehicle_name',
+    //                 'd.name as driver_name',
+    //                 'h.name as helper_name',
+    //                 'c.name as customer_name',
+    //                 'vb.start_date',
+    //                 'vb.end_date',
+    //                 'vb.file_no',
+    //                 'vb.passenger',
+    //                 'vb.from_destination',
+    //                 'vb.to_destination',
+    //                 'vb.no_of_people',
+    //                 'vb.rate_per_day',
+    //                 'vb.sub_total',
+    //                 'vb.tax',
+    //                 'vb.tax_amount_type',
+    //                 'vb.discount',
+    //                 'vb.discount_amount_type',
+    //                 'vb.total_amount',
+    //                 'vb.created_at as booking_date',
+    //                 'tc.name as trip_category_name',
+    //                 'tr.title as trip_route_name',
+
+    //             )
+    //             ->leftJoin('vehicle_bookings as vb', 'vb.id', '=', 'vm.booking_id')
+    //             ->leftJoin('trip_categories as tc', 'tc.id', '=', 'vb.trip_category_id')
+    //             ->leftJoin('trip_routes as tr', 'tr.id', '=', 'vb.trip_route_id')
+    //             ->leftJoin('vehicles as v', 'v.id', '=', 'vb.vehicle_id')
+
+    //             ->leftJoin('crew_profiles as cp_driver', 'cp_driver.id', '=', 'vb.driver_id')
+    //             ->leftJoin('users as d', 'd.id', '=', 'cp_driver.user_id')
+
+    //             ->leftJoin('crew_profiles as cp_helper', 'cp_helper.id', '=', 'vb.helper_id')
+    //             ->leftJoin('users as h', 'h.id', '=', 'cp_helper.user_id')
+
+    //             ->leftJoin('customers as c', 'c.id', '=', 'vb.customer_id')
+
+    //             ->where('vm.id', $vehicleMoment->id)
+    //             ->first();
+
+
+    //         if (!$moment) {
+    //             throw new \Exception();
+    //         }
+
+    //         // Fetch all questionnaire answers separately
+    //         $questionnaireAnswers = DB::table('vehicle_questionnaire_answers as vqa')
+    //             ->leftJoin('questionnaires as q', 'q.id', '=', 'vqa.questionnaire_id')
+    //             ->select('vqa.answer', 'q.question')
+    //             ->where('vqa.vehicle_moment_id', $vehicleMoment->id)
+    //             ->get();
+
+
+    //         return view('layouts.admin.vehicle_moments.show', compact('moment', 'questionnaireAnswers'));
+    //     } catch (\Exception $e) {
+    //         dd($e->getMessage());
+    //         return redirect()->route('admin.vehicle_moments.index')
+    //             ->with('error', 'Vehicle moment not found');
+    //     }
+    // }
+
+
     public function show(VehicleMoment $vehicleMoment)
     {
         Gate::authorize('read_vehicles_vehicle_movement');
         try {
-            // Fetch vehicle moment with joins
             $moment = DB::table('vehicle_moments as vm')
                 ->select(
                     'vm.*',
@@ -327,6 +395,7 @@ class VehicleMomentController extends Controller
                     'vb.start_date',
                     'vb.end_date',
                     'vb.file_no',
+                    'vb.status as booking_status',
                     'vb.passenger',
                     'vb.from_destination',
                     'vb.to_destination',
@@ -340,43 +409,68 @@ class VehicleMomentController extends Controller
                     'vb.total_amount',
                     'vb.created_at as booking_date',
                     'tc.name as trip_category_name',
-                    'tr.title as trip_route_name',
-
+                    'tr.title as trip_route_name'
                 )
                 ->leftJoin('vehicle_bookings as vb', 'vb.id', '=', 'vm.booking_id')
                 ->leftJoin('trip_categories as tc', 'tc.id', '=', 'vb.trip_category_id')
                 ->leftJoin('trip_routes as tr', 'tr.id', '=', 'vb.trip_route_id')
                 ->leftJoin('vehicles as v', 'v.id', '=', 'vb.vehicle_id')
-
                 ->leftJoin('crew_profiles as cp_driver', 'cp_driver.id', '=', 'vb.driver_id')
                 ->leftJoin('users as d', 'd.id', '=', 'cp_driver.user_id')
-
                 ->leftJoin('crew_profiles as cp_helper', 'cp_helper.id', '=', 'vb.helper_id')
                 ->leftJoin('users as h', 'h.id', '=', 'cp_helper.user_id')
-
                 ->leftJoin('customers as c', 'c.id', '=', 'vb.customer_id')
-
                 ->where('vm.id', $vehicleMoment->id)
                 ->first();
 
-
             if (!$moment) {
-                throw new \Exception();
+                throw new \Exception('Vehicle movement not found');
             }
 
-            // Fetch all questionnaire answers separately
+            // Questionnaire answers
             $questionnaireAnswers = DB::table('vehicle_questionnaire_answers as vqa')
                 ->leftJoin('questionnaires as q', 'q.id', '=', 'vqa.questionnaire_id')
                 ->select('vqa.answer', 'q.question')
                 ->where('vqa.vehicle_moment_id', $vehicleMoment->id)
                 ->get();
 
+            // Guides, hostesses, fuel logs (Eloquent relations)
+            $vehicleMoment->load(['guides', 'groundHostesses', 'fuelLogs']);
+            $guides          = $vehicleMoment->guides;
+            $groundHostesses = $vehicleMoment->groundHostesses;
+            $fuelLogs        = $vehicleMoment->fuelLogs->sortBy('logged_at')->values();
 
-            return view('layouts.admin.vehicle_moments.show', compact('moment', 'questionnaireAnswers'));
+            $fuelTotals = [
+                'fuel_amount'     => (float) $fuelLogs->sum('fuel_amount'),
+                'litres'          => (float) $fuelLogs->sum('litres'),
+                'charging_amount' => (float) $fuelLogs->sum('charging_amount'),
+                'charging_kwh'    => (float) $fuelLogs->sum('charging_kwh'),
+                'parking'         => (float) $fuelLogs->sum('parking_amount'),
+                'other'           => (float) $fuelLogs->sum('other_amount'),
+            ];
+            $fuelTotals['grand'] = $fuelTotals['fuel_amount'] + $fuelTotals['charging_amount']
+                + $fuelTotals['parking'] + $fuelTotals['other'];
+
+            // Crew attendance / allowances
+            $attendance = DB::table('attendance as a')
+                ->leftJoin('crew_profiles as cp', 'cp.id', '=', 'a.crew_id')
+                ->leftJoin('users as u', 'u.id', '=', 'cp.user_id')
+                ->where('a.vehicle_moment_id', $vehicleMoment->id)
+                ->select('u.name', 'cp.role', 'a.status', 'a.allowances', 'a.remarks')
+                ->get();
+
+            return view('layouts.admin.vehicle_moments.show', compact(
+                'moment',
+                'questionnaireAnswers',
+                'guides',
+                'groundHostesses',
+                'fuelLogs',
+                'fuelTotals',
+                'attendance'
+            ));
         } catch (\Exception $e) {
-            dd($e->getMessage());
             return redirect()->route('admin.vehicle_moments.index')
-                ->with('error', 'Vehicle moment not found');
+                ->with('error', 'Vehicle moment not found: ' . $e->getMessage());
         }
     }
 }
