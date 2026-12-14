@@ -53,11 +53,13 @@ use App\Http\Controllers\Api\KhaltiPaymentController;
 use App\Http\Controllers\Admin\ContactUsController;
 use App\Http\Controllers\Admin\CrewBankDetailsController;
 use App\Http\Controllers\Admin\FuelTypeController;
+use App\Http\Controllers\Admin\GuideController;
 use App\Http\Controllers\Admin\PaymentModeController;
 use App\Http\Controllers\Admin\VehicleSecurityFeatureController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Admin\TripRouteVehiclePriceController;
 use App\Http\Controllers\Admin\TripRouteVehicleTypePriceController;
+use App\Http\Controllers\Admin\GroundHostessController;
 
 
 
@@ -229,6 +231,13 @@ Route::prefix('dashboard')->name('admin.')->group(function () {
         Route::resource('splashscreen', SplashScreenController::class);
         Route::resource('faq', FaqController::class);
         Route::resource('fuel-type', FuelTypeController::class);
+
+        Route::resource('c-guides', GuideController::class)
+            ->parameters(['c-guides' => 'guide']);
+
+        Route::resource('c-ground-hostesses', GroundHostessController::class)
+            ->parameters(['c-ground-hostesses' => 'groundHostess']);
+
         Route::resource('vehicle-security-features', VehicleSecurityFeatureController::class);
         Route::get('trip-routes-vehicle-prices/vehicle-view', [TripRouteVehiclePriceController::class, 'vehicleView'])
             ->name('trip-routes-vehicle-prices.vehicle-view');
@@ -383,9 +392,6 @@ Route::prefix('dashboard')->name('admin.')->group(function () {
 
         Route::post('bank-details/validate', [EsewaIbftController::class, 'validateBankAccount'])
             ->name('bank-details.validate');
-
-
-
 
         Route::post(
             '/attendance/esewa/transfer-dashboard',

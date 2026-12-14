@@ -11,6 +11,13 @@ class Coupon extends Model
         'petrol_pump_id',
         'amount',
         'booking_id',
+        'fuel_type',
+        'litres',
+        'coupon_photo',
+        'advance_given',
+        'advance_amount',
+        'vehicle_id',
+        'driver_id',
         'used',
         'used_at'
     ];
@@ -18,6 +25,8 @@ class Coupon extends Model
     protected $casts = [
         'used' => 'boolean',
         'used_at' => 'datetime',
+        'advance_given' => 'boolean',
+
     ];
 
     // Auto-generate coupon number
@@ -46,5 +55,15 @@ class Coupon extends Model
     public function booking()
     {
         return $this->belongsTo(VehicleBooking::class);
+    }
+
+    public function vehicle()
+    {
+        return $this->belongsTo(Vehicle::class);
+    }
+
+    public function driver()
+    {
+        return $this->belongsTo(CrewProfile::class, 'driver_id');
     }
 }

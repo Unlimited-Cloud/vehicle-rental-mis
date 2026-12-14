@@ -16,6 +16,7 @@ use App\Models\VehicleMoment;
 use App\Models\VehicleReceipt;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Services\MileageReportService;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -45,6 +46,8 @@ class ReportController extends Controller
         $discountAnalysis = $this->getDiscountAnalysis($startDate, $endDate);
         $clientUsageReport = $this->getClientUsageReport($startDate, $endDate);
         $fuelAnalytics = $this->getFuelUsageAnalytics($startDate, $endDate, $vehicleId);
+        $mileageReport = new MileageReportService();
+        $mileageReport = $mileageReport->generate($startDate, $endDate, $vehicleId);
         // Summary statistics
         $summary = $this->getSummaryStats($startDate, $endDate, $vehicleId);
 
@@ -77,6 +80,7 @@ class ReportController extends Controller
             'vehicleType',
             'vehicleId',
             'dateRange',
+            'mileageReport'
         ));
     }
 
