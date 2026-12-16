@@ -32,6 +32,9 @@
                             <a href="{{ route('admin.petrol_pump_transactions.create') }}" class="btn btn-sm btn-primary">
                                 <i class="fa fa-plus"></i> Add Transaction
                             </a>
+                            <a href="{{ route('admin.petrol-pump-transactions.import.create') }}" class="btn btn-sm btn-warning">
+                                <i class="fa fa-upload"></i> Import
+                            </a>
 
                             <a href="{{ request()->fullUrlWithQuery(['export' => 1]) }}" class="btn btn-sm btn-success">
                                 <i class="fa fa-file-excel"></i> Export

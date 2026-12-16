@@ -174,7 +174,7 @@
 </div>
 
 <!-- ================= VEHICLE LEGEND ================= -->
-@if($currentUserIsCustomer == 'N')
+{{-- @if($currentUserIsCustomer == 'N')
 <div id="vehicleLegend" class="mb-4">
     <strong>Vehicle Legend:</strong>
     <div class="d-flex flex-wrap mt-2">
@@ -202,7 +202,7 @@
         </div>
     </div>
 </div>
-@endif
+@endif --}}
 
 <!-- ================= LIST VIEW ================= -->
 <div id="tableView">
