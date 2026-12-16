@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "43d05de54af1134a781e441bbc271da2",
+    "content-hash": "1e9d958a95f65dd066097d23ba1d474a",
     "packages": [
         {
             "name": "almasaeed2010/adminlte",
@@ -1543,6 +1543,69 @@
                 }
             ],
             "time": "2025-08-22T14:27:06+00:00"
+        },
+        {
+            "name": "jeeven/nepali-date-converter",
+            "version": "1.0.3",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/MacAlistair1/Nepali-Date-Converter.git",
+                "reference": "0b415468c824413a0f66ca0d147464d21735bc70"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/MacAlistair1/Nepali-Date-Converter/zipball/0b415468c824413a0f66ca0d147464d21735bc70",
+                "reference": "0b415468c824413a0f66ca0d147464d21735bc70",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "aliases": {
+                        "NepaliDate": "Jeeven\\NepaliDateConverter\\Facades\\NepaliDate"
+                    },
+                    "providers": [
+                        "Jeeven\\NepaliDateConverter\\NepaliDateServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Jeeven\\NepaliDateConverter\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Jeeven Lamichhane",
+                    "email": "lamichhaneaj@gmail.com",
+                    "homepage": "https://jeevenlamichhane.com.np",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Nepali (BS) ↔ English (AD) Date Converter for Laravel — by Jeeven Lamichhane.",
+            "homepage": "https://github.com/MacAlistair1/Nepali-Date-Converter",
+            "keywords": [
+                "Bikramsambat",
+                "adtobs",
+                "date-converter",
+                "english",
+                "jeeven",
+                "laravel",
+                "nepali",
+                "nepali-date"
+            ],
+            "support": {
+                "issues": "https://github.com/MacAlistair1/Nepali-Date-Converter/issues",
+                "source": "https://github.com/MacAlistair1/Nepali-Date-Converter/tree/1.0.3"
+            },
+            "time": "2026-09-22T08:47:18+00:00"
         },
         {
             "name": "jeroennoten/laravel-adminlte",
@@ -9817,5 +9880,5 @@
         "php": "^8.2"
     },
     "platform-dev": [],
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.2.0"
 }

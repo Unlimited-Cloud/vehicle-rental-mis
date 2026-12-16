@@ -47,6 +47,7 @@ use App\Models\Payment;
 use App\Models\Passenger;
 use App\Models\TripRouteVehicleTypePrice;
 use App\Models\VehicleCatalog;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 class BookingController extends Controller
@@ -3209,5 +3210,18 @@ class BookingController extends Controller
                 'error'   => config('app.debug') ? $e->getMessage() : 'Unable to create booking'
             ], 500);
         }
+    }
+
+    public function convertAdToBs(Request $request)
+    {
+        $request->validate(['date' => 'required|date']);
+
+        $converted = NepaliDateHelper::convertToNepali($request->date);
+
+        if (!$converted) {
+            return response()->json(['success' => false, 'message' => 'Date conversion failed'], 422);
+        }
+
+        return response()->json(['success' => true] + $converted);
     }
 }
