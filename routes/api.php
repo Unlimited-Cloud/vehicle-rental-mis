@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\EsewaIbftController;
 use App\Http\Controllers\Api\ResourceController;
 use App\Http\Controllers\Api\GpsController;
 use App\Http\Controllers\Api\VehicleCatalogController;
+use App\Http\Controllers\Admin\VehicleBookingController as AdminVehicleBookingController;
 
 
 Route::get('/user', function (Request $request) {
@@ -216,6 +217,7 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 Route::post('/complete-cod-payment-dashboard', [BookingController::class, 'completeCodPayment']);
+Route::post('/convert-ad-to-bs', [BookingController::class, 'convertAdToBs']);
 Route::get(
     '/khalti/confirm',
     [KhaltiPaymentController::class, 'confirmPayment']

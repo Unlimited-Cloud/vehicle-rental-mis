@@ -601,50 +601,35 @@ class VehicleBookingController extends Controller
 
     public function convertAdToBs(Request $request)
     {
+        $request->validate(['date' => 'required|date']);
 
-        $date = $request->date;
-        $cacheKey = 'nepali_date_' . $date;
+        $converted = NepaliDateHelper::convertToNepali($request->date);
 
-        $converted = Cache::remember($cacheKey, now()->addDays(30), function () use ($date) {
-            return NepaliDateHelper::convertToNepali($date);
-        });
+        if (!$converted) {
+            return response()->json(['success' => false, 'message' => 'Date conversion failed'], 422);
+        }
 
-
-        return response()->json([
-            'success' => true,
-            'nepali'  => $converted['nepali'],
-            'year'    => $converted['year'],
-            'month'   => $converted['month'],
-            'day'     => $converted['day'],
-        ]);
+        return response()->json(['success' => true] + $converted);
     }
 
     public function convertMultipleAdToBs(Request $request)
     {
-        $results = [];
+        $request->validate([
+            'dates'   => 'required|array|max:62',
+            'dates.*' => 'required|date_format:Y-m-d',
+        ]);
+
+        $data = [];
 
         foreach ($request->dates as $date) {
-            $cacheKey = 'nepali_date_' . $date;
+            $converted = NepaliDateHelper::convertToNepali($date);
 
-            $converted = Cache::remember($cacheKey, now()->addDays(30), function () use ($date) {
-                return NepaliDateHelper::convertToNepali($date);
-            });
-
-            $results[$date] = [
-                'day'   => $converted['day'],
-                'month' => $converted['month'],
-                'year'  => $converted['year'],
-            ];
-
-            //cache
-
-
+            if ($converted) {
+                $data[$date] = $converted; // keyed by AD date, which the JS expects
+            }
         }
 
-        return response()->json([
-            'success' => true,
-            'data'    => $results
-        ]);
+        return response()->json(['success' => true, 'data' => $data]);
     }
 
 
