@@ -264,6 +264,14 @@ Route::prefix('dashboard')->name('admin.')->group(function () {
             Route::post('/transfer-owner-commission', [EsewaIbftController::class, 'transferOwnersDashboard'])->name('owner-transfer-commission');
         });
 
+        Route::get('petrol-pump-transactions/import/create', [PetrolPumpTransactionController::class, 'createImportPetrolPumpTransactions'])
+            ->name('petrol-pump-transactions.import.create');
+
+        Route::post('petrol-pump-transactions/import', [PetrolPumpTransactionController::class, 'importPetrolPumpTransactions'])
+            ->name('petrol-pump-transactions.import');
+
+
+
         Route::resource('payment-modes', PaymentModeController::class);
         Route::get('coupons/{coupon}/pdf', [CouponController::class, 'downloadPdf'])
             ->name('coupons.pdf');
@@ -310,6 +318,8 @@ Route::prefix('dashboard')->name('admin.')->group(function () {
         // TDS Report Route
         Route::get('/tds-report', [PaymentReceiptController::class, 'getTDSReport'])->name('tds.report');
     });
+
+
 
     Route::post('/password/reset-otp/send', [ResetPasswordController::class, 'sendResetOtp'])->name('password.reset.otp.send');
     Route::post('/password/reset-otp/verify', [ResetPasswordController::class, 'resetWithOtp'])->name('password.reset.otp.verify');

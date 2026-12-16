@@ -7,7 +7,7 @@ use App\Models\PetrolPumpTransaction;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Gate;
 
-use App\Exports\PetrolPumpTransactionExport;
+use App\Imports\PetrolPumpTransactionImport;
 use App\Models\CrewProfile;
 use App\Models\PetrolPump;
 use App\Models\Vehicle;
@@ -205,7 +205,7 @@ class PetrolPumpTransactionController extends Controller
     public function show(PetrolPumpTransaction $petrolPumpTransaction)
     {
         Gate::authorize('read_petrol_pumps_fuel_transactions');
-        $petrolPumpTransaction->load('petrolPump');
+        $petrolPumpTransaction->load('petrolPump', 'driver');
         return view(
             'layouts.admin.petrol_pump_transactions.show',
             compact('petrolPumpTransaction')
@@ -409,5 +409,21 @@ class PetrolPumpTransactionController extends Controller
         $pump->save();
 
         return $pump->current_balance; // 🔥 return updated balance
+    }
+
+    public function createImportPetrolPumpTransactions()
+    {
+        return view('layouts.admin.petrol_pump_transactions.import');
+    }
+
+
+    public function importPetrolPumpTransactions(Request $request)
+    {
+        $request->validate(['file' => 'required|file|mimes:xlsx,xls,csv,txt|max:5120']);
+
+        $import = new PetrolPumpTransactionImport();
+        Excel::import($import, $request->file('file'));
+
+        return back()->with('success', "{$import->imported} imported, {$import->skipped} duplicates skipped.");
     }
 }

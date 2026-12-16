@@ -41,7 +41,7 @@
                             </tr>
                             <tr>
                                 <th>Driver</th>
-                                <td>{{ $petrolPumpTransaction->driver->name ?? 'N/A' }}</td>
+                                <td>{{ $petrolPumpTransaction->driver->user->name ?? 'N/A' }}</td>
                             </tr>
                             <tr>
                                 <th>Transaction Type</th>
