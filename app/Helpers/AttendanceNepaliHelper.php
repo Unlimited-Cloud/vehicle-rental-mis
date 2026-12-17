@@ -5,8 +5,9 @@ namespace App\Helpers;
 
 use App\Models\NepaliDateCache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Jeeven\NepaliDateConverter\Facades\NepaliDate;
 use Carbon\Carbon;
 
 class AttendanceNepaliHelper
@@ -15,53 +16,59 @@ class AttendanceNepaliHelper
      * Convert English date to Nepali using database cache first, then API
      * Returns format with 'display' key for attendance system
      */
-    public static function convertToNepali($englishDate)
+    public static function convertToNepali($englishDate): ?array
     {
+        $months = [
+            1 => 'बैशाख',
+            'जेठ',
+            'असार',
+            'साउन',
+            'भदौ',
+            'असोज',
+            'कात्तिक',
+            'मंसिर',
+            'पुस',
+            'माघ',
+            'फागुन',
+            'चैत',
+        ];
+
+        // Convert 0-9 to ०-९
+        $toNepali = fn($number) => strtr((string) $number, [
+            '0' => '०',
+            '1' => '१',
+            '2' => '२',
+            '3' => '३',
+            '4' => '४',
+            '5' => '५',
+            '6' => '६',
+            '7' => '७',
+            '8' => '८',
+            '9' => '९',
+        ]);
+
         try {
-            // Format date
-            if ($englishDate instanceof Carbon) {
-                $formattedDate = $englishDate->format('Y-m-d');
-                $date = $englishDate;
-            } else {
-                $date = Carbon::parse($englishDate);
-                $formattedDate = $date->format('Y-m-d');
-            }
+            $ad = Carbon::parse($englishDate)->format('Y-m-d');
+            [$year, $month, $day] = explode('-', NepaliDate::adToBs($ad));
 
-            // Check Laravel cache first (for performance)
-            $cacheKey = 'attendance_nepali_date_' . $formattedDate;
+            $nepYear  = $toNepali($year);
+            $nepMonth = $months[(int) $month];
+            $nepDay   = $toNepali((int) $day);
+            $display  = "{$nepYear} {$nepMonth} {$nepDay}";
 
-            return Cache::remember($cacheKey, now()->addDays(30), function () use ($formattedDate, $date) {
-                // Check database cache
-                $cached = NepaliDateCache::where('english_date', $formattedDate)->first();
-
-                if ($cached) {
-                    // Create display format
-                    $display = "{$cached->nepali_year} {$cached->nepali_month} {$cached->nepali_day}";
-                    $englishDisplay = $date->format('F j, Y');
-
-                    return [
-                        'success' => true,
-                        'display' => $display,
-                        'nepali' => $display,
-                        'english' => $englishDisplay,
-                        'year' => $cached->nepali_year,
-                        'month' => $cached->nepali_month,
-                        'day' => $cached->nepali_day,
-                        'year_num' => self::toEnglishNumber($cached->nepali_year),
-                        'month_num' => self::getMonthNumber($cached->nepali_month),
-                        'day_num' => self::toEnglishNumber($cached->nepali_day),
-                    ];
-                }
-
-                // Not in database, call API and save
-                return self::fetchFromApi($formattedDate, $date);
-            });
-        } catch (\Exception $e) {
-            Log::error('Attendance Nepali date conversion failed: ' . $e->getMessage());
-            return self::getFallbackDate($englishDate);
+            return [
+                'nepali'    => $display,
+                'display'   => $display,            // २०८३ पुस १
+                'year'      => $nepYear,
+                'month'     => $nepMonth,
+                'day'       => $nepDay,
+                'formatted' => "{$year}/{$month}/{$day}", // 2083/09/01
+            ];
+        } catch (\Throwable $e) {
+            Log::error("Nepali date conversion failed for {$englishDate}: {$e->getMessage()}");
+            return null;
         }
     }
-
     /**
      * Fetch from API and save to database
      */
