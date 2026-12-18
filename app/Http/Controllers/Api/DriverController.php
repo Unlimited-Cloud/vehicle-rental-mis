@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use App\Models\CrewProfile;
 use App\Models\GroundHostess;
 use App\Models\Guide;
+use App\Models\IncidentMovement;
 use App\Models\Vehicle;
 use App\Models\VehicleBooking;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\Log;
 use App\Services\VehicleMomentService;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 
 class DriverController extends Controller
 {
@@ -569,6 +571,131 @@ class DriverController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to fetch fuel logs.',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+
+    public function storeIncident(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'booking_id' => 'required|exists:vehicle_bookings,id',
+
+            'incident_details' => 'required|string',
+
+            'incident_location' => 'nullable|string|max:255',
+
+            'incident_date' => 'nullable|date',
+
+            'police_station' => 'nullable|string|max:255',
+
+            'report_number' => 'nullable|string|max:100',
+
+            'remarks' => 'nullable|string',
+
+            'police_report_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
+
+            'incident_media' => 'nullable|array|max:10',
+
+            'incident_media.*' => [
+                'file',
+                'mimes:jpg,jpeg,png,webp,mp4,mov,avi,mkv',
+                'max:51200',
+            ],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        DB::beginTransaction();
+
+        try {
+
+            // Create incident record
+            $incident = IncidentMovement::create([
+                'booking_id' => $request->booking_id,
+                'incident_details' => $request->incident_details,
+                'incident_location' => $request->incident_location,
+                'incident_date' => $request->incident_date,
+                'police_station' => $request->police_station,
+                'report_number' => $request->report_number,
+                'remarks' => $request->remarks,
+                'reported_by' => $request->customer_id ?? null,
+            ]);
+
+            // Upload police report image
+            if ($request->hasFile('police_report_image')) {
+
+                $file = $request->file('police_report_image');
+
+                $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
+
+                $uploadPath = public_path('uploads/incidents/police_reports');
+
+                if (!file_exists($uploadPath)) {
+                    mkdir($uploadPath, 0755, true);
+                }
+
+                $file->move($uploadPath, $filename);
+
+                $incident->update([
+                    'police_report_image' => 'uploads/incidents/police_reports/' . $filename,
+                ]);
+            }
+
+            // Upload multiple incident images/videos
+            if ($request->hasFile('incident_media')) {
+
+                foreach ($request->file('incident_media') as $file) {
+
+                    $mimeType = $file->getMimeType();
+
+                    $mediaType = str_starts_with($mimeType, 'video/')
+                        ? 'video'
+                        : 'image';
+
+                    $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
+
+                    $uploadPath = public_path('uploads/incidents/media');
+
+                    if (!file_exists($uploadPath)) {
+                        mkdir($uploadPath, 0755, true);
+                    }
+
+                    $file->move($uploadPath, $filename);
+
+                    $incident->media()->create([
+                        'media_type' => $mediaType,
+                        'media_path' => 'uploads/incidents/media/' . $filename,
+                        'original_name' => $file->getClientOriginalName(),
+                        'file_size' => $file->getSize(),
+                        'mime_type' => $mimeType,
+                    ]);
+                }
+            }
+
+            DB::commit();
+
+            $incident->load(['media', 'reportedBy', 'movement']);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Incident reported successfully.',
+                'data' => $incident,
+            ], 201);
+        } catch (\Exception $e) {
+
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to report incident.',
                 'error' => $e->getMessage(),
             ], 500);
         }

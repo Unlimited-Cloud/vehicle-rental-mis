@@ -160,10 +160,10 @@
                 <td class="header-center">
                     <div class="title">VEHICLE OWNER PAYOUT STATEMENT</div>
                     <div class="paid-badge">✓ PAYOUT COMPLETED</div>
-                    <div class="company-name">ASHIYANA VEHICLE SERVICE PVT. LTD.</div>
+                    <div class="company-name">Kathmandu Sightseeing Pvt Ltd.</div>
                     <div>Jwagal-10 Lalitpur, Nepal</div>
                     <div>PAN: 602439925</div>
-                    <div>Email: account@ashiyana.com.np</div>
+                    <div>Email: info@kathmandusightseeing.com</div>
                 </td>
                 <td class="header-right"></td>
             </tr>
@@ -260,7 +260,7 @@
             <tr>
                 <td style="border: none;"><span class="sign-line">Owner Signature</span></td>
                 <td style="border: none; text-align: center;"><span class="sign-line">Prepared By</span></td>
-                <td style="border: none; text-align: right;"><span class="sign-line sign-long">For: ASHIYANA VEHICLE SERVICE PVT. LTD.</span></td>
+                <td style="border: none; text-align: right;"><span class="sign-line sign-long">For: Kathmandu Sightseeing Pvt Ltd.</span></td>
             </tr>
             <tr>
                 <td style="border: none; padding-top: 5px; font-size: 9px; color: #444;">(Vehicle Owner)</td>

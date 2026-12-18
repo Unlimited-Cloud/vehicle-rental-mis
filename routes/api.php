@@ -213,6 +213,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('coupons/{driverId}', [DriverController::class, 'Coupons']);
         Route::get('fuel-logs', [DriverController::class, 'GetFuelLogs']);
         Route::post('fuel-logs', [DriverController::class, 'StoreFuelLogs']);
+        Route::post('store-incident', [DriverController::class, 'storeIncident']);
     });
 });
 

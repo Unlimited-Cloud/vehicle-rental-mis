@@ -142,11 +142,11 @@
             <td class="header-center">
                 <div class="title">Estimate Bill</div>
                 <div class="company-name">
-                    ASHIYANA VEHICLE SERVICE PVT. LTD. FY-2082-83
+                  Kathmandu Sightseeing Pvt Ltd. FY-2082-83
                 </div>
                 <div>Jwagal-10 Lalitpur, Nepal</div>
                 <div>602439925</div>
-                <div>E-account@ashiyana.com.np</div>
+                <div>info@kathmandusightseeing.com</div>
             </td>
 
             <td class="header-right"></td>
@@ -280,7 +280,7 @@
             </td>
             <td align="right">
                 <span style="border-top: 1px solid #000; display: inline-block; padding-bottom: 2px; min-width: 150px;">
-                    For: ASHIYANA VEHICLE SERVICE PVT. LTD.
+                    For: Kathmandu Sightseeing Pvt Ltd.
                 </span>
             </td>
         </tr>

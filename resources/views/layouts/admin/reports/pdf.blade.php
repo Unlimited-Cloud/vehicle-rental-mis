@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>ASHIYANA VEHICLE SERVICE - Reports Dashboard</title>
+    <title>Kathmandu Sightseeing Pvt Ltd. - Reports Dashboard</title>
     <style>
         * {
             margin: 0;
@@ -303,11 +303,11 @@
     </style>
 </head>
 <body>
-    <div class="watermark">ASHIYANA</div>
+    <div class="watermark">Kathmandu Sightseeing</div>
     
     <!-- Header Section - Page 1 -->
     <div class="company-header">
-        <div class="company-name">ASHIYANA VEHICLE SERVICE PVT. LTD</div>
+        <div class="company-name">Kathmandu Sightseeing Pvt Ltd.</div>
         <div class="company-tagline">Your Trusted Partner in Vehicle Management</div>
         <div class="report-title">MANAGEMENT REPORTS DASHBOARD</div>
         <div class="report-date">
@@ -705,23 +705,23 @@
             <div class="signature-line">
                 _________________________<br>
                 Authorized Signatory<br>
-                ASHIYANA VEHICLE SERVICE
+                Kathmandu Sightseeing Pvt Ltd.
             </div>
         </td>
         <td class="signature-box">
             <div class="signature-line">
                 _________________________<br>
                 Management<br>
-                ASHIYANA VEHICLE SERVICE
+                Kathmandu Sightseeing Pvt Ltd.
             </div>
         </td>
     </tr>
 </table>
 
     <div class="footer">
-        <p>ASHIYANA VEHICLE SERVICE PVT. LTD |  +977-1-1234567 |  info@ashiyanavehicle.com |  Kathmandu, Nepal</p>
+        <p>Kathmandu Sightseeing Pvt Ltd. |  +977-1-1234567 |  info@kathmandusightseeing.com |  Kathmandu, Nepal</p>
         <p>This is a computer-generated report and does not require a physical signature. Generated on {{ now()->format('F d, Y h:i A') }}</p>
-        <p>© {{ date('Y') }} ASHIYANA VEHICLE SERVICE PVT. LTD. All Rights Reserved.</p>
+        <p>© {{ date('Y') }} Kathmandu Sightseeing Pvt Ltd. All Rights Reserved.</p>
     </div>
     
     {{-- <div class="page-number">

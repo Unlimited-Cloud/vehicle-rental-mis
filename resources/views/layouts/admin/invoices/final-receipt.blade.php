@@ -186,11 +186,11 @@
                 <div class="title">FINAL RECEIPT</div>
                 <div class="paid-badge">✔ PAID</div>
                 <div class="company-name">
-                    ASHIYANA VEHICLE SERVICE PVT. LTD. FY-2082-83
+                    Kathmandu Sightseeing Pvt Ltd. FY-2082-83
                 </div>
                 <div>Jwagal-10 Lalitpur, Nepal</div>
                 <div>602439925</div>
-                <div>E-account@ashiyana.com.np</div>
+                <div> info@kathmandusightseeing.com</div>
             </td>
             <td class="header-right"></td>
         </tr>
@@ -336,7 +336,7 @@
                 <span class="sign-line">Prepared By</span>
             </td>
             <td style="border: none; text-align: right;">
-                <span class="sign-line sign-long">For: ASHIYANA VEHICLE SERVICE PVT. LTD.</span>
+                <span class="sign-line sign-long">For: Kathmandu Sightseeing Pvt Ltd.</span>
             </td>
         </tr>
         <tr>

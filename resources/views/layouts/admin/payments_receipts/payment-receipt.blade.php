@@ -160,11 +160,11 @@
                 <div class="title">PAYMENT RECEIPT</div>
                 <div class="paid-badge">✓ PAYMENT RECEIVED</div>
                 <div class="company-name">
-                    ASHIYANA VEHICLE SERVICE PVT. LTD.
+                  Kathmandu Sightseeing Pvt Ltd.
                 </div>
                 <div>Jwagal-10 Lalitpur, Nepal</div>
                 <div>PAN: 602439925</div>
-                <div>Email: account@ashiyana.com.np</div>
+                <div>Email: info@kathmandusightseeing.com</div>
             </td>
             <td class="header-right"></td>
         </tr>
@@ -303,7 +303,7 @@
                 <span class="sign-line">Prepared By</span>
             </td>
             <td style="border: none; text-align: right;">
-                <span class="sign-line sign-long">For: ASHIYANA VEHICLE SERVICE PVT. LTD.</span>
+                <span class="sign-line sign-long">For:Kathmandu Sightseeing Pvt Ltd.</span>
             </td>
         </tr>
         <tr>

@@ -60,8 +60,7 @@ use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Admin\TripRouteVehiclePriceController;
 use App\Http\Controllers\Admin\TripRouteVehicleTypePriceController;
 use App\Http\Controllers\Admin\GroundHostessController;
-
-
+use App\Http\Controllers\Admin\QuotationController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -237,6 +236,11 @@ Route::prefix('dashboard')->name('admin.')->group(function () {
 
         Route::resource('c-ground-hostesses', GroundHostessController::class)
             ->parameters(['c-ground-hostesses' => 'groundHostess']);
+
+
+
+        Route::post('quotations/{quotation}/convert', [QuotationController::class, 'convert'])->name('quotations.convert');
+        Route::resource('quotations', QuotationController::class)->except(['show']);
 
         Route::resource('vehicle-security-features', VehicleSecurityFeatureController::class);
         Route::get('trip-routes-vehicle-prices/vehicle-view', [TripRouteVehiclePriceController::class, 'vehicleView'])
